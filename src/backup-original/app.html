@@ -1,0 +1,125 @@
+<div class="container">
+  <h1>{{ title }}</h1>
+  
+  <!-- Section de connexion -->
+  <div *ngIf="!isLoggedIn" class="auth-section">
+    <div class="login-form">
+      <h2>Connexion</h2>
+      <form (ngSubmit)="login()">
+        <input 
+          type="email" 
+          [(ngModel)]="loginForm.email" 
+          placeholder="Email" 
+          name="email" 
+          required>
+        <input 
+          type="password" 
+          [(ngModel)]="loginForm.password" 
+          placeholder="Mot de passe" 
+          name="password" 
+          required>
+        <button type="submit">Se connecter</button>
+      </form>
+      <p><small>Admin: admin&#64;sndp.agil / admin123</small></p>
+    </div>
+    
+    <div class="signup-form">
+      <h2>Inscription</h2>
+      <form (ngSubmit)="signup()">
+        <input 
+          type="text" 
+          [(ngModel)]="signupForm.first_name" 
+          placeholder="Prénom" 
+          name="first_name" 
+          required>
+        <input 
+          type="text" 
+          [(ngModel)]="signupForm.last_name" 
+          placeholder="Nom" 
+          name="last_name" 
+          required>
+        <input 
+          type="email" 
+          [(ngModel)]="signupForm.email" 
+          placeholder="Email" 
+          name="email" 
+          required>
+        <input 
+          type="password" 
+          [(ngModel)]="signupForm.password" 
+          placeholder="Mot de passe" 
+          name="password" 
+          required>
+        <button type="submit">S'inscrire</button>
+      </form>
+    </div>
+  </div>
+  
+  <!-- Section principale après connexion -->
+  <div *ngIf="isLoggedIn" class="main-section">
+    <div class="header">
+      <h2>Bienvenue {{ currentUser?.first_name }} {{ currentUser?.last_name }}</h2>
+      <button (click)="logout()" class="logout-btn">Déconnexion</button>
+    </div>
+    
+    <!-- Ajout d'utilisateur (Admin seulement) -->
+    <div *ngIf="isAdmin()" class="add-user-section">
+      <h3>Ajouter un nouvel utilisateur</h3>
+      <form (ngSubmit)="createUser()">
+        <input 
+          type="text" 
+          [(ngModel)]="userForm.first_name" 
+          placeholder="Prénom" 
+          name="first_name" 
+          required>
+        <input 
+          type="text" 
+          [(ngModel)]="userForm.last_name" 
+          placeholder="Nom" 
+          name="last_name" 
+          required>
+        <input 
+          type="email" 
+          [(ngModel)]="userForm.email" 
+          placeholder="Email" 
+          name="email" 
+          required>
+        <input 
+          type="password" 
+          [(ngModel)]="userForm.password" 
+          placeholder="Mot de passe" 
+          name="password" 
+          required>
+        <select [(ngModel)]="userForm.role" name="role">
+          <option value="user">Utilisateur</option>
+          <option value="admin">Administrateur</option>
+        </select>
+        <button type="submit">Ajouter utilisateur</button>
+      </form>
+    </div>
+    
+    <!-- Liste des utilisateurs -->
+    <div class="users-section">
+      <h3>Liste des utilisateurs ({{ users.length }})</h3>
+      <button (click)="loadUsers()" class="refresh-btn">Actualiser</button>
+      
+      <div *ngIf="users.length === 0" class="no-users">
+        Aucun utilisateur trouvé.
+      </div>
+      
+      <div *ngFor="let user of users" class="user-card">
+        <div class="user-info">
+          <h4>{{ user.first_name }} {{ user.last_name }}</h4>
+          <p>{{ user.email }}</p>
+          <span class="role" [class.admin]="user.role === 'admin'">{{ user.role }}</span>
+          <span class="status" [class.active]="user.is_active">
+            {{ user.is_active ? 'Actif' : 'Inactif' }}
+          </span>
+        </div>
+        <div *ngIf="isAdmin()" class="user-actions">
+          <button (click)="deleteUser(user.id)" class="delete-btn">Supprimer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

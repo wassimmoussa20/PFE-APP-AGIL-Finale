@@ -1,9 +1,17 @@
 from datetime import datetime, timedelta
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, make_response
 import json
 import random
 
 app = Flask(__name__)
+
+# Configuration CORS simple pour permettre les requêtes depuis Angular
+@app.after_request
+def after_request(response):
+    response.headers['Access-Control-Allow-Origin'] = '*'
+    response.headers['Access-Control-Allow-Headers'] = 'Content-Type,Authorization'
+    response.headers['Access-Control-Allow-Methods'] = 'GET,PUT,POST,DELETE,OPTIONS'
+    return response
 
 # Simulation de données de prédiction (sans Prophet pour l'instant)
 def generate_mock_prediction(periods=24, start_date='2025-01-01'):
@@ -127,12 +135,115 @@ def predict_and_plot():
             "status": "error"
         }), 500
 
+# =============================================================================
+# ENDPOINTS D'AUTHENTIFICATION (simulation)
+# =============================================================================
+
+@app.route('/api/auth/login', methods=['POST'])
+def login():
+    """Endpoint de connexion (simulation)"""
+    try:
+        data = request.get_json()
+        email = data.get('email')
+        password = data.get('password')
+        
+        # Vérification admin simple
+        if email == 'admin@sndp.agil' and password == 'admin123':
+            # Simulation d'un token JWT
+            fake_token = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbkBzbmRwLmFnaWwiLCJyb2xlIjoiYWRtaW4ifQ.fake_signature"
+            
+            return jsonify({
+                "message": "Connexion réussie",
+                "access_token": fake_token,
+                "refresh_token": fake_token,
+                "user": {
+                    "id": 1,
+                    "email": "admin@sndp.agil",
+                    "first_name": "Admin",
+                    "last_name": "SNDP",
+                    "role": "admin",
+                    "is_active": True
+                },
+                "status": "success"
+            })
+        else:
+            return jsonify({
+                "error": "Email ou mot de passe incorrect",
+                "status": "error"
+            }), 401
+            
+    except Exception as e:
+        return jsonify({
+            "error": f"Erreur lors de la connexion: {str(e)}",
+            "status": "error"
+        }), 500
+
+@app.route('/api/auth/logout', methods=['POST'])
+def logout():
+    """Endpoint de déconnexion (simulation)"""
+    return jsonify({
+        "message": "Déconnexion réussie",
+        "status": "success"
+    })
+
+@app.route('/api/users', methods=['GET'])
+def get_users():
+    """Endpoint pour récupérer les utilisateurs (simulation)"""
+    return jsonify({
+        "users": [
+            {
+                "id": 1,
+                "email": "admin@sndp.agil",
+                "first_name": "Admin",
+                "last_name": "SNDP",
+                "role": "admin",
+                "is_active": True,
+                "created_at": "2025-01-01T00:00:00Z"
+            }
+        ],
+        "total": 1,
+        "pages": 1,
+        "current_page": 1,
+        "status": "success"
+    })
+
+@app.route('/api/users', methods=['POST'])
+def create_user():
+    """Endpoint pour créer un utilisateur (simulation)"""
+    try:
+        data = request.get_json()
+        return jsonify({
+            "message": "Utilisateur créé avec succès",
+            "user": {
+                "id": 2,
+                "email": data.get('email', 'test@example.com'),
+                "first_name": data.get('first_name', 'Test'),
+                "last_name": data.get('last_name', 'User'),
+                "role": data.get('role', 'user'),
+                "is_active": True
+            },
+            "status": "success"
+        }), 201
+    except Exception as e:
+        return jsonify({
+            "error": f"Erreur lors de la création: {str(e)}",
+            "status": "error"
+        }), 500
+
+@app.route('/api/users/<int:user_id>', methods=['DELETE'])
+def delete_user(user_id):
+    """Endpoint pour supprimer un utilisateur (simulation)"""
+    return jsonify({
+        "message": f"Utilisateur {user_id} supprimé avec succès",
+        "status": "success"
+    })
+
 @app.errorhandler(404)
 def not_found(error):
     return jsonify({
         "error": "Endpoint non trouvé",
         "status": "error",
-        "available_endpoints": ["/", "/health", "/predict"]
+        "available_endpoints": ["/", "/health", "/predict", "/api/auth/*", "/api/users"]
     }), 404
 
 @app.errorhandler(500)
@@ -149,9 +260,15 @@ if __name__ == '__main__':
     print("   - GET  /health : Vérification santé")
     print("   - GET  /predict : Prédictions par défaut")
     print("   - POST /predict : Prédictions personnalisées")
+    print("   - POST /api/auth/login : Connexion")
+    print("   - POST /api/auth/logout : Déconnexion")
+    print("   - GET  /api/users : Liste utilisateurs")
+    print("   - POST /api/users : Créer utilisateur")
+    print("   - DELETE /api/users/<id> : Supprimer utilisateur")
     print("\n🌐 Serveur accessible sur:")
     print("   - Local: http://localhost:5000")
     print("   - Réseau: http://0.0.0.0:5000")
-    print("\n✅ Cette version fonctionne sans dépendances externes")
+    print("\n👤 Admin par défaut: admin@sndp.agil / admin123")
+    print("✅ Cette version fonctionne sans dépendances externes")
     
     app.run(host='0.0.0.0', port=5000, debug=True)

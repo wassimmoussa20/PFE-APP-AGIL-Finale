@@ -59,7 +59,7 @@
   border: 1px solid rgba(26, 26, 26, 0.2);
 }
 
-.logout-btn {
+.logout-btn, .admin-btn {
   background: rgba(26, 26, 26, 0.8);
   color: #ffd400;
   border: 2px solid #ffd400;
@@ -69,10 +69,22 @@
   transition: all 0.3s ease;
 }
 
-.logout-btn:hover {
+.admin-btn {
+  background: rgba(52, 152, 219, 0.8);
+  color: white;
+  border-color: #3498db;
+  margin-right: 10px;
+}
+
+.logout-btn:hover, .admin-btn:hover {
   background: rgba(26, 26, 26, 1);
   color: white;
   border-color: #ffb700;
+}
+
+.admin-btn:hover {
+  background: rgba(52, 152, 219, 1);
+  border-color: #2980b9;
 }
 
 /* Navigation */

@@ -83,7 +83,7 @@ export class PredictionService {
         catchError(error => {
           console.error('Erreur API:', error);
           return of({ 
-            prediction: 150000, 
+            prediction: 1, 
             period: `${data.periods || 24} mois (simulation)`,
             status: 'simulation',
             error: 'Connexion à l\'API impossible. Résultat simulé affiché.',

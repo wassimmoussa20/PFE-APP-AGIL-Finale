@@ -1,13 +1,13 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../auth.service';
 
 @Component({
   selector: 'app-authentication',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './authentication.html',
   styleUrl: './authentication.css'
 })
@@ -26,13 +26,14 @@ export class AuthenticationComponent {
   onLogin() {
     console.log('Tentative de connexion avec:', this.loginData.email);
     
+    // Connexion directe avec l'API Flask
     this.authService.login(this.loginData.email, this.loginData.password).subscribe({
       next: (success) => {
         if (success) {
-          console.log('Connexion réussie');
-          // Rediriger vers le dashboard principal
+          console.log('✅ Connexion réussie');
           this.router.navigate(['/dashboard']);
         } else {
+          console.log('❌ Échec de connexion');
           alert('Email ou mot de passe incorrect');
         }
       },

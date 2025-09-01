@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test CRUD API - SNDP AGIL</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .section { background: #f5f5f5; margin: 20px 0; padding: 20px; border-radius: 8px; }
+        .auth-section { display: flex; gap: 20px; }
+        .form-group { margin: 10px 0; }
+        input, select, button { padding: 8px; margin: 5px; }
+        button { background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .user-card { background: white; border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 6px; }
+        .delete-btn { background: #dc3545; }
+        .delete-btn:hover { background: #c82333; }
+        .status { padding: 5px 10px; border-radius: 12px; color: white; font-size: 12px; }
+        .admin { background: #dc3545; }
+        .user { background: #17a2b8; }
+        .active { background: #28a745; }
+        .inactive { background: #6c757d; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Test CRUD API - SNDP AGIL</h1>
+    
+    <!-- Section de connexion -->
+    <div id="authSection" class="section">
+        <h2>🔐 Authentification</h2>
+        <div class="auth-section">
+            <div>
+                <h3>Connexion</h3>
+                <div class="form-group">
+                    <input type="email" id="loginEmail" placeholder="Email" value="admin@sndp.agil">
+                    <input type="password" id="loginPassword" placeholder="Mot de passe" value="admin123">
+                    <button onclick="login()">Se connecter</button>
+                </div>
+            </div>
+            <div>
+                <h3>Inscription</h3>
+                <div class="form-group">
+                    <input type="text" id="signupFirstName" placeholder="Prénom">
+                    <input type="text" id="signupLastName" placeholder="Nom">
+                    <input type="email" id="signupEmail" placeholder="Email">
+                    <input type="password" id="signupPassword" placeholder="Mot de passe">
+                    <button onclick="signup()">S'inscrire</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Section principale après connexion -->
+    <div id="mainSection" class="section" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 id="welcomeMessage">Bienvenue</h2>
+            <button onclick="logout()">Déconnexion</button>
+        </div>
+        
+        <!-- Ajout d'utilisateur (Admin seulement) -->
+        <div id="adminSection" style="display: none;">
+            <h3>➕ Ajouter un nouvel utilisateur</h3>
+            <div class="form-group">
+                <input type="text" id="newUserFirstName" placeholder="Prénom">
+                <input type="text" id="newUserLastName" placeholder="Nom">
+                <input type="email" id="newUserEmail" placeholder="Email">
+                <input type="password" id="newUserPassword" placeholder="Mot de passe">
+                <select id="newUserRole">
+                    <option value="user">Utilisateur</option>
+                    <option value="admin">Administrateur</option>
+                </select>
+                <button onclick="createUser()">Ajouter utilisateur</button>
+            </div>
+        </div>
+        
+        <!-- Liste des utilisateurs -->
+        <div>
+            <h3>👥 Liste des utilisateurs</h3>
+            <button onclick="loadUsers()">🔄 Actualiser</button>
+            <div id="usersList"></div>
+        </div>
+    </div>
+    
+    <!-- Messages -->
+    <div id="messages"></div>
+
+    <script>
+        let currentUser = null;
+        let token = localStorage.getItem('access_token') || '';
+        const API_URL = 'http://localhost:5000/api';
+        
+        // Initialisation
+        if (token) {
+            showMainSection();
+            loadUsers();
+        }
+        
+        function showMessage(message, type = 'info') {
+            const messages = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.style.padding = '10px';
+            div.style.margin = '10px 0';
+            div.style.borderRadius = '4px';
+            div.style.color = 'white';
+            div.style.background = type === 'error' ? '#dc3545' : type === 'success' ? '#28a745' : '#17a2b8';
+            div.textContent = message;
+            messages.appendChild(div);
+            setTimeout(() => div.remove(), 5000);
+        }
+        
+        async function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            try {
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    token = data.access_token;
+                    currentUser = data.user;
+                    localStorage.setItem('access_token', token);
+                    showMessage('Connexion réussie !', 'success');
+                    showMainSection();
+                    loadUsers();
+                } else {
+                    const error = await response.json();
+                    showMessage(`Erreur de connexion: ${error.error || 'Identifiants incorrects'}`, 'error');
+                }
+            } catch (err) {
+                showMessage(`Erreur de connexion: ${err.message}`, 'error');
+            }
+        }
+        
+        async function signup() {
+            const firstName = document.getElementById('signupFirstName').value;
+            const lastName = document.getElementById('signupLastName').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+            
+            try {
+                const response = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        first_name: firstName, 
+                        last_name: lastName, 
+                        email, 
+                        password 
+                    })
+                });
+                
+                if (response.ok) {
+                    showMessage('Inscription réussie ! Vous pouvez maintenant vous connecter.', 'success');
+                    // Nettoyer les champs
+                    document.getElementById('signupFirstName').value = '';
+                    document.getElementById('signupLastName').value = '';
+                    document.getElementById('signupEmail').value = '';
+                    document.getElementById('signupPassword').value = '';
+                } else {
+                    const error = await response.json();
+                    showMessage(`Erreur d'inscription: ${error.error}`, 'error');
+                }
+            } catch (err) {
+                showMessage(`Erreur d'inscription: ${err.message}`, 'error');
+            }
+        }
+        
+        function logout() {
+            token = '';
+            currentUser = null;
+            localStorage.removeItem('access_token');
+            document.getElementById('authSection').style.display = 'block';
+            document.getElementById('mainSection').style.display = 'none';
+            showMessage('Déconnexion réussie', 'success');
+        }
+        
+        function showMainSection() {
+            document.getElementById('authSection').style.display = 'none';
+            document.getElementById('mainSection').style.display = 'block';
+            
+            if (currentUser) {
+                document.getElementById('welcomeMessage').textContent = 
+                    `Bienvenue ${currentUser.first_name} ${currentUser.last_name}`;
+                
+                if (currentUser.role === 'admin') {
+                    document.getElementById('adminSection').style.display = 'block';
+                }
+            }
+        }
+        
+        async function loadUsers() {
+            if (!token) return;
+            
+            try {
+                const response = await fetch(`${API_URL}/users`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    const users = data.users || data;
+                    displayUsers(users);
+                } else {
+                    const error = await response.json();
+                    showMessage(`Erreur chargement utilisateurs: ${error.error}`, 'error');
+                }
+            } catch (err) {
+                showMessage(`Erreur chargement utilisateurs: ${err.message}`, 'error');
+            }
+        }
+        
+        function displayUsers(users) {
+            const usersList = document.getElementById('usersList');
+            usersList.innerHTML = '';
+            
+            if (users.length === 0) {
+                usersList.innerHTML = '<p>Aucun utilisateur trouvé.</p>';
+                return;
+            }
+            
+            users.forEach(user => {
+                const userCard = document.createElement('div');
+                userCard.className = 'user-card';
+                userCard.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h4>${user.first_name} ${user.last_name}</h4>
+                            <p>${user.email}</p>
+                            <span class="status ${user.role}">${user.role}</span>
+                            <span class="status ${user.is_active ? 'active' : 'inactive'}">
+                                ${user.is_active ? 'Actif' : 'Inactif'}
+                            </span>
+                        </div>
+                        ${currentUser && currentUser.role === 'admin' ? 
+                            `<button class="delete-btn" onclick="deleteUser(${user.id})">Supprimer</button>` : 
+                            ''
+                        }
+                    </div>
+                `;
+                usersList.appendChild(userCard);
+            });
+        }
+        
+        async function createUser() {
+            if (!token) return;
+            
+            const firstName = document.getElementById('newUserFirstName').value;
+            const lastName = document.getElementById('newUserLastName').value;
+            const email = document.getElementById('newUserEmail').value;
+            const password = document.getElementById('newUserPassword').value;
+            const role = document.getElementById('newUserRole').value;
+            
+            try {
+                const response = await fetch(`${API_URL}/users`, {
+                    method: 'POST',
+                    headers: { 
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        first_name: firstName,
+                        last_name: lastName,
+                        email,
+                        password,
+                        role
+                    })
+                });
+                
+                if (response.ok) {
+                    showMessage('Utilisateur créé avec succès !', 'success');
+                    // Nettoyer les champs
+                    document.getElementById('newUserFirstName').value = '';
+                    document.getElementById('newUserLastName').value = '';
+                    document.getElementById('newUserEmail').value = '';
+                    document.getElementById('newUserPassword').value = '';
+                    loadUsers();
+                } else {
+                    const error = await response.json();
+                    showMessage(`Erreur création utilisateur: ${error.error}`, 'error');
+                }
+            } catch (err) {
+                showMessage(`Erreur création utilisateur: ${err.message}`, 'error');
+            }
+        }
+        
+        async function deleteUser(userId) {
+            if (!token || !confirm('Êtes-vous sûr de vouloir supprimer cet utilisateur ?')) return;
+            
+            try {
+                const response = await fetch(`${API_URL}/users/${userId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (response.ok) {
+                    showMessage('Utilisateur supprimé avec succès !', 'success');
+                    loadUsers();
+                } else {
+                    const error = await response.json();
+                    showMessage(`Erreur suppression utilisateur: ${error.error}`, 'error');
+                }
+            } catch (err) {
+                showMessage(`Erreur suppression utilisateur: ${err.message}`, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

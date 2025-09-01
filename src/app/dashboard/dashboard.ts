@@ -18,6 +18,9 @@ import { PredictionService } from '../prediction.service';
           <h1>Dashboard Business Intelligence</h1>
           <div class="nav-actions">
             <span class="user-welcome">👋 {{ userEmail }}</span>
+            <button *ngIf="isAdmin" class="admin-btn" (click)="goToAdmin()">
+              👥 Administration
+            </button>
             <button class="logout-btn" (click)="logout()">
               🚪 Déconnexion
             </button>
@@ -128,6 +131,7 @@ export class DashboardComponent {
   selectedMonth = '';
   predictionResult: number | null = null;
   userEmail: string | null = null;
+  isAdmin = false;
   currentDate: string;
 
   constructor(
@@ -136,7 +140,9 @@ export class DashboardComponent {
     private predictionService: PredictionService
   ) {
     // Récupérer l'email de l'utilisateur connecté
-    this.userEmail = this.authService.getCurrentUserEmail();
+    const currentUser = this.authService.getCurrentUser();
+    this.userEmail = currentUser?.email || '';
+    this.isAdmin = this.authService.isAdmin();
     // Date actuelle formatée
     this.currentDate = new Date().toLocaleDateString('fr-FR', {
       year: 'numeric',
@@ -191,5 +197,9 @@ export class DashboardComponent {
   showChart() {
     // Ouvrir l'image prophet.PNG
     window.open('/assets/prophet.PNG', '_blank');
+  }
+
+  goToAdmin() {
+    this.router.navigate(['/admin']);
   }
 }

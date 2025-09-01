@@ -238,17 +238,31 @@
 .form-links {
   text-align: center;
   margin-top: 1rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 
-.forgot-password {
+.forgot-password, .signup-link {
   color: #ffd400;
   text-decoration: none;
   font-size: 0.9rem;
+  transition: all 0.3s ease;
 }
 
-.forgot-password:hover {
+.forgot-password:hover, .signup-link:hover {
   text-decoration: underline;
   color: #ffb700;
+}
+
+.signup-link {
+  color: #4CAF50;
+  font-weight: 500;
+}
+
+.signup-link:hover {
+  color: #45a049;
 }
 
 /* Note démo */
